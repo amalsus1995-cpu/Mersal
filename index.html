@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بنك السوري — نسخة تجريبية (Demo)</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --accent: #f4b400;
+      --accent-dark: #c99200;
+      --border: #e5e7eb;
+      --ok: #0f766e;
+      --warn-bg: #fff7ed;
+      --warn-border: #fdba74;
+      --warn-text: #9a3412;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 84px; }
+    .demo-banner {
+      background: var(--warn-bg);
+      border-bottom: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      padding: 8px 14px;
+      font-size: 13px;
+      text-align: center;
+      font-weight: 600;
+    }
+    .app { max-width: 480px; margin: 0 auto; padding: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+    }
+    .top-row { display: flex; justify-content: space-between; align-items: center; }
+    .badge {
+      background: #ecfdf5; color: var(--ok);
+      font-size: 12px; padding: 4px 10px; border-radius: 999px; font-weight: 600;
+    }
+    .balance { font-size: 34px; font-weight: 800; margin: 10px 0 4px; }
+    .sub { color: var(--muted); font-size: 14px; }
+    .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+    button {
+      border: 0; border-radius: 14px; padding: 12px 14px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #111827; }
+    .btn-secondary { background: #eef0f3; color: var(--text); }
+    .btn-danger { background: #fee2e2; color: #991b1b; font-size: 13px; padding: 8px 12px; }
+    h3 { margin: 0 0 10px; font-size: 16px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
+    input, select {
+      width: 100%; padding: 10px 12px; border-radius: 12px;
+      border: 1px solid var(--border); font-size: 14px; background: #fff;
+    }
+    .tx {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 14px;
+    }
+    .tx:last-child { border-bottom: 0; }
+    .tag { font-size: 11px; padding: 2px 7px; border-radius: 6px; background: #f3f4f6; color: #374151; }
+    .nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #fff; border-top: 1px solid var(--border);
+      display: flex; justify-content: center;
+    }
+    .nav-inner { width: 100%; max-width: 480px; display: grid; grid-template-columns: repeat(3, 1fr); }
+    .nav button { background: transparent; border-radius: 0; padding: 12px 6px; font-size: 13px; color: var(--muted); }
+    .nav button.active { color: var(--text); font-weight: 800; border-top: 3px solid var(--accent); }
+    .hidden { display: none; }
+    .addr-box {
+      background: #f9fafb; border: 1px dashed #cbd5e1; border-radius: 12px;
+      padding: 10px; font-family: monospace; font-size: 12px; word-break: break-all; margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-banner">
+    نسخة تجريبية (DEMO / TESTNET) — الأرصدة والعمليات وهمية لأغراض الاختبار فقط
+  </div>
+
+  <div class="app">
+    <!-- تبويب المحفظة -->
+    <section id="tab-wallet">
+      <div class="card">
+        <div class="top-row">
+          <span class="sub">الرصيد المتاح (بنك السوري)</span>
+          <span class="badge">حساب تجريبي موثق</span>
+        </div>
+        <div class="balance" id="bal-usd">0.00 $</div>
+        <div class="sub" id="bal-syp">≈ 0 SYP</div>
+
+        <div class="addr-box" id="demo-addr">عنوان اختبار: TDemoSyrianBank9x8K7mP2vL4nQ6r</div>
+
+        <div class="actions">
+          <button class="btn-primary" onclick="demoDeposit()">إيداع تجريبي (+100$)</button>
+          <button class="btn-secondary" onclick="switchTab('send')">إرسال / سحب</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>آخر العمليات</h3>
+        <div id="tx-list" class="sub">لا توجد عمليات تجريبية بعد.</div>
+      </div>
+    </section>
+
+    <!-- تبويب الإرسال والحاسبة -->
+    <section id="tab-send" class="hidden">
+      <div class="card">
+        <h3>إرسال / سحب تجريبي (USDT)</h3>
+        <label>الشبكة</label>
+        <select id="network">
+          <option value="TRC20-TEST">TRC20 (اختبار)</option>
+          <option value="BEP20-TEST">BEP20 (اختبار)</option>
+        </select>
+
+        <label>عنوان المحفظة المستلمة</label>
+        <input id="to-addr" placeholder="مثال: TDemoRecipientAddress123..." />
+
+        <label>المبلغ (USDT)</label>
+        <input id="amount" type="number" min="1" step="0.01" placeholder="25" />
+
+        <div class="actions">
+          <button class="btn-primary" onclick="demoSend()">تنفيذ تحويل تجريبي</button>
+        </div>
+        <div class="sub" id="send-msg" style="margin-top:8px;"></div>
+      </div>
+
+      <div class="card">
+        <h3>حاسبة الحوالات (تقريبية)</h3>
+        <label>سعر الصرف التجريبي (SYP لكل 1$)</label>
+        <input id="rate" type="number" value="15000" oninput="calcSyp()" />
+        <div class="sub" id="calc-out" style="margin-top:8px;">100$ = 1,500,000 SYP</div>
+      </div>
+    </section>
+
+    <!-- تبويب الإعدادات -->
+    <section id="tab-settings" class="hidden">
+      <div class="card">
+        <h3>إعدادات النسخة التجريبية</h3>
+        <p class="sub">يتم حفظ البيانات محلياً في المتصفح (`localStorage`) فقط.</p>
+        <button class="btn-danger" onclick="resetDemo()">إعادة ضبط الرصيد والسجل</button>
+      </div>
+    </section>
+  </div>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <button id="nav-wallet" class="active" onclick="switchTab('wallet')">محفظتي</button>
+      <button id="nav-send" onclick="switchTab('send')">أرسل</button>
+      <button id="nav-settings" onclick="switchTab('settings')">الإعدادات</button>
+    </div>
+  </nav>
+
+  <script>
+    const KEY = 'syrian_bank_demo_v1';
+    const defaultState = {
+      balance: 0,
+      txs: []
+    };
+
+    function loadState() {
+      try {
+        return JSON.parse(localStorage.getItem(KEY)) || structuredClone(defaultState);
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState(st) {
+      localStorage.setItem(KEY, JSON.stringify(st));
+    }
+
+    function render() {
+      const st = loadState();
+      const rate = Number(document.getElementById('rate')?.value || 15000);
+      document.getElementById('bal-usd').textContent = `${st.balance.toFixed(2)} $`;
+      document.getElementById('bal-syp').textContent = `≈ ${Math.round(st.balance * rate).toLocaleString()} SYP`;
+
+      const list = document.getElementById('tx-list');
+      if (!st.txs.length) {
+        list.innerHTML = '<div class="sub">لا توجد عمليات تجريبية بعد.</div>';
+        return;
+      }
+      list.innerHTML = st.txs.map(t => `
+        <div class="tx">
+          <div>
+            <div><strong>${t.label}</strong> <span class="tag">DEMO</span></div>
+            <div class="sub">${t.time}</div>
+          </div>
+          <div style="font-weight:700; color:${t.delta >= 0 ? '#0f766e' : '#b91c1c'}">
+            ${t.delta >= 0 ? '+' : ''}${t.delta.toFixed(2)} $
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function demoDeposit() {
+      const st = loadState();
+      st.balance += 100;
+      st.txs.unshift({
+        label: 'إيداع تجريبي (Shasta/Mock)',
+        delta: 100,
+        time: new Date().toLocaleTimeString('ar')
+      });
+      saveState(st);
+      render();
+    }
+
+    function demoSend() {
+      const addr = document.getElementById('to-addr').value.trim();
+      const amt = Number(document.getElementById('amount').value);
+      const net = document.getElementById('network').value;
+      const msg = document.getElementById('send-msg');
+      const st = loadState();
+
+      if (!addr || !amt || amt <= 0) {
+        msg.textContent = 'أدخل عنواناً ومبلغاً صحيحاً.';
+        return;
+      }
+      if (amt > st.balance) {
+        msg.textContent = 'الرصيد التجريبي غير كافٍ. جرّب الإيداع التجريبي أولاً.';
+        return;
+      }
+      st.balance -= amt;
+      st.txs.unshift({
+        label: `تحويل تجريبي (${net}) إلى ${addr.slice(0, 8)}...`,
+        delta: -amt,
+        time: new Date().toLocaleTimeString('ar')
+      });
+      saveState(st);
+      msg.textContent = 'تم تسجيل التحويل التجريبي محلياً (غير مرتبط ببلوكشين حقيقي).';
+      render();
+    }
+
+    function calcSyp() {
+      const rate = Number(document.getElementById('rate').value || 0);
+      const amt = Number(document.getElementById('amount').value || 100);
+      document.getElementById('calc-out').textContent =
+        `${amt} $ = ${Math.round(amt * rate).toLocaleString()} SYP`;
+    }
+
+    function resetDemo() {
+      localStorage.removeItem(KEY);
+      render();
+    }
+
+    function switchTab(name) {
+      ['wallet', 'send', 'settings'].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== name);
+        document.getElementById(`nav-${t}`).classList.toggle('active', t === name);
+      });
+    }
+
+    render();
+  </script>
+</body>
+</html>
